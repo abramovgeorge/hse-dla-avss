@@ -1,0 +1,36 @@
+train:
+  get_spectrogram:
+    _target_: torchaudio.transforms.Spectrogram
+    power: null
+
+  audio:
+    _target_: src.transforms.wav_augs.Gain
+    min_gain_in_db: -5.0
+    max_gain_in_db: 5.0
+    mode: per_batch
+    p: 0.5
+    output_type: tensor
+
+  mix_only:
+    _target_: torchvision.transforms.Compose
+    transforms:
+      - _target_: src.transforms.wav_augs.ColoredNoise
+        min_snr_in_db: 15.0
+        max_snr_in_db: 20.0
+        min_f_decay: 0.0
+        max_f_decay: 2.0
+        sample_rate: 16000
+        p: 0.5
+        output_type: tensor
+
+      - _target_: src.transforms.wav_augs.BackgroundNoise
+        sounds_path: data/dla_dataset/audio/train/mix
+        min_snr_db: 15.0
+        max_snr_db: 20.0
+        sample_rate: 16000
+        p: 0.3
+
+inference:
+  get_spectrogram:
+    _target_: torchaudio.transforms.Spectrogram
+    power: null

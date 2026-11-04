@@ -1,10 +1,5 @@
-from pathlib import Path
-
-import pandas as pd
-
 from src.logger.utils import plot_spectrogram
 from src.metrics.tracker import MetricTracker
-from src.metrics.utils import calc_cer, calc_wer
 from src.trainer.base_trainer import BaseTrainer
 
 
@@ -79,45 +74,55 @@ class Trainer(BaseTrainer):
         # logging scheme might be different for different partitions
         if mode == "train":  # the method is called only every self.log_step steps
             self.log_spectrogram(**batch)
+            self.log_audio(**batch)
         else:
             # Log Stuff
             self.log_spectrogram(**batch)
+            self.log_audio(**batch)
             self.log_predictions(**batch)
 
-    def log_spectrogram(self, spectrogram, **batch):
-        spectrogram_for_plot = spectrogram[0].detach().cpu()
-        image = plot_spectrogram(spectrogram_for_plot)
-        self.writer.add_image("spectrogram", image)
-
-    def log_predictions(
-        self, text, log_probs, log_probs_length, audio_path, examples_to_log=10, **batch
+    def log_spectrogram(
+        self,
+        mix_stft,
+        mix_stft_length,
+        mix_stft_raw,
+        mix_stft_raw_length,
+        **batch,
     ):
-        # TODO add beam search
-        # Note: by improving text encoder and metrics design
-        # this logging can also be improved significantly
-
-        argmax_inds = log_probs.cpu().argmax(-1).numpy()
-        argmax_inds = [
-            inds[: int(ind_len)]
-            for inds, ind_len in zip(argmax_inds, log_probs_length.numpy())
-        ]
-        argmax_texts_raw = [self.text_encoder.decode(inds) for inds in argmax_inds]
-        argmax_texts = [self.text_encoder.ctc_decode(inds) for inds in argmax_inds]
-        tuples = list(zip(argmax_texts, text, argmax_texts_raw, audio_path))
-
-        rows = {}
-        for pred, target, raw_pred, audio_path in tuples[:examples_to_log]:
-            target = self.text_encoder.normalize_text(target)
-            wer = calc_wer(target, pred) * 100
-            cer = calc_cer(target, pred) * 100
-
-            rows[Path(audio_path).name] = {
-                "target": target,
-                "raw prediction": raw_pred,
-                "predictions": pred,
-                "wer": wer,
-                "cer": cer,
-            }
-        self.writer.add_table(
-            "predictions", pd.DataFrame.from_dict(rows, orient="index")
+        spectrogram_for_plot = (
+            mix_stft[0, :, : int(mix_stft_length[0])].detach().cpu().abs()
         )
+        image = plot_spectrogram(spectrogram_for_plot)
+        self.writer.add_image("mix_spectrogram", image)
+        spectrogram_raw_for_plot = (
+            mix_stft_raw[0, :, : int(mix_stft_raw_length[0])].detach().cpu().abs()
+        )
+        image_raw = plot_spectrogram(spectrogram_raw_for_plot)
+        self.writer.add_image("mix_spectrogram_raw", image_raw)
+
+    def log_predictions(self, preds, mix_length, examples_to_log=1, **batch):
+        for i in range(min(examples_to_log, preds.shape[0])):
+            for source in range(2):
+                self.writer.add_audio(
+                    f"prediction_{i}_source_{source + 1}",
+                    preds[i, source, : int(mix_length[i])],
+                    sample_rate=16000,
+                )
+
+    def log_audio(self, **batch):
+        for field in (
+            "mix",
+            "s1",
+            "s2",
+            "mix_raw",
+            "s1_raw",
+            "s2_raw",
+        ):
+            if field not in batch:
+                continue
+
+            self.writer.add_audio(
+                field,
+                batch[field][0, : int(batch[f"{field}_length"][0])],
+                sample_rate=16000,
+            )
