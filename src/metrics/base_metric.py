@@ -1,7 +1,7 @@
-from abc import abstractmethod
+from abc import ABC, abstractmethod
 
 
-class BaseMetric:
+class BaseMetric(ABC):
     """
     Base class for all metrics
     """

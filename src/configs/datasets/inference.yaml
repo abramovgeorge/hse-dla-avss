@@ -1,0 +1,5 @@
+val:
+  _target_: src.datasets.CustomDirAudioDataset
+  dataset_root: data/dla_dataset
+  split: val
+  instance_transforms: ${transforms.instance_transforms.inference}

@@ -3,4 +3,5 @@ from src.model.unet import UNet
 
 __all__ = [
     "BaselineModel",
+    "UNet",
 ]

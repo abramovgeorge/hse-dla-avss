@@ -112,3 +112,23 @@ outputs/
 .vscode/
 .idea/
 __MACOSX/
+
+# Tests and temporary scripts
+/tests
+/test
+/check_unet_batch.py
+/generate_random_weights.py
+
+# Model weights
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# OS files
+.DS_Store

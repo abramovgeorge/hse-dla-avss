@@ -1,6 +1,10 @@
+from pathlib import Path
+
 import torch
+import torchaudio
 from tqdm.auto import tqdm
 
+from src.metrics.source_separation import BaseSeparationMetric
 from src.metrics.tracker import MetricTracker
 from src.trainer.base_trainer import BaseTrainer
 
@@ -53,11 +57,12 @@ class Inferencer(BaseTrainer):
 
         self.config = config
         self.cfg_trainer = self.config.inferencer
+        self.sample_rate = int(self.cfg_trainer.get("sample_rate", 16000))
 
         self.device = device
 
         self.model = model
-        self.batch_transforms = batch_transforms
+        self.batch_transforms = batch_transforms or {}
 
         # define dataloaders
         self.evaluation_dataloaders = {k: v for k, v in dataloaders.items()}
@@ -67,18 +72,26 @@ class Inferencer(BaseTrainer):
         self.save_path = save_path
 
         # define metrics
-        self.metrics = metrics
-        if self.metrics is not None:
-            self.evaluation_metrics = MetricTracker(
-                *[m.name for m in self.metrics["inference"]],
+        self.metrics = metrics or {}
+        metric_funcs = self.metrics.get("inference", [])
+        self.evaluation_metrics = (
+            MetricTracker(
+                *[met.name for met in metric_funcs],
                 writer=None,
             )
-        else:
-            self.evaluation_metrics = None
+            if metric_funcs
+            else None
+        )
 
         if not skip_model_load:
-            # init model
-            self._from_pretrained(config.inferencer.get("from_pretrained"))
+            checkpoint = self.cfg_trainer.get("from_pretrained")
+
+            if checkpoint is None:
+                raise ValueError(
+                    "No checkpoint provided. " "Set inferencer.from_pretrained."
+                )
+
+            self._from_pretrained(checkpoint)
 
     def run_inference(self):
         """
@@ -94,98 +107,132 @@ class Inferencer(BaseTrainer):
             part_logs[part] = logs
         return part_logs
 
+    def move_batch_to_device(self, batch):
+        """Move available tensors to the inference device"""
+        for field in self.cfg_trainer.device_tensors:
+            if field in batch:
+                batch[field] = batch[field].to(self.device)
+
+        return batch
+
     def process_batch(self, batch_idx, batch, metrics, part):
         """
-        Run batch through the model, compute metrics, and
-        save predictions to disk.
-
-        Save directory is defined by save_path in the inference
-        config and current partition.
-
-        Args:
-            batch_idx (int): the index of the current batch.
-            batch (dict): dict-based batch containing the data from
-                the dataloader.
-            metrics (MetricTracker): MetricTracker object that computes
-                and aggregates the metrics. The metrics depend on the type
-                of the partition (train or inference).
-            part (str): name of the partition. Used to define proper saving
-                directory.
-        Returns:
-            batch (dict): dict-based batch containing the data from
-                the dataloader (possibly transformed via batch transform)
-                and model outputs.
+        Run inference, calculate metrics and save predictions
         """
-        # TODO change inference logic so it suits ASR assignment
-        # and task pipeline
-
         batch = self.move_batch_to_device(batch)
-        batch = self.transform_batch(batch)  # transform batch on device -- faster
+        batch = self.transform_batch(batch)
 
         outputs = self.model(**batch)
         batch.update(outputs)
 
-        if metrics is not None:
-            for met in self.metrics["inference"]:
-                metrics.update(met.name, met(**batch))
+        batch_size = batch["preds"].shape[0]
+        metric_funcs = self.metrics.get("inference", []) if metrics is not None else []
 
-        # Some saving logic. This is an example
-        # Use if you need to save predictions on disk
+        prepared_batch = None
 
-        batch_size = batch["logits"].shape[0]
-        current_id = batch_idx * batch_size
+        for met in metric_funcs:
+            if isinstance(met, BaseSeparationMetric):
+                if prepared_batch is None:
+                    required_fields = ("preds", "mix", "s1", "s2", "mix_length")
+                    missing = [key for key in required_fields if key not in batch]
 
-        for i in range(batch_size):
-            # clone because of
-            # https://github.com/pytorch/pytorch/issues/1995
-            logits = batch["logits"][i].clone()
-            label = batch["labels"][i].clone()
-            pred_label = logits.argmax(dim=-1)
+                    if missing:
+                        raise ValueError(
+                            "Separation metrics require reference signals. "
+                            f"Missing fields: {missing}"
+                        )
 
-            output_id = current_id + i
+                    prepared_batch = met.prepare_batch(batch)
 
-            output = {
-                "pred_label": pred_label,
-                "label": label,
-            }
+                value = met(prepared_batch=prepared_batch)
+            else:
+                value = met(**batch)
 
-            if self.save_path is not None:
-                # you can use safetensors or other lib here
-                torch.save(output, self.save_path / part / f"output_{output_id}.pth")
+            metrics.update(met.name, value, n=batch_size)
+
+        # Apply PIT for saved predictions when reference sources are available
+        if prepared_batch is None and self.save_path is not None:
+            reference_fields = ("mix", "s1", "s2", "mix_length")
+
+            if all(field in batch for field in reference_fields):
+                prepared_batch = BaseSeparationMetric.prepare_batch(batch)
+
+        self._save_predictions(
+            batch=batch,
+            part=part,
+            prepared_batch=prepared_batch,
+        )
 
         return batch
 
     def _inference_part(self, part, dataloader):
         """
-        Run inference on a given partition and save predictions
-
-        Args:
-            part (str): name of the partition.
-            dataloader (DataLoader): dataloader for the given partition.
-        Returns:
-            logs (dict): metrics, calculated on the partition.
+        Run inference on a given dataset partition
         """
-
         self.is_train = False
         self.model.eval()
+        self._sample_index = 0
 
-        self.evaluation_metrics.reset()
+        if self.evaluation_metrics is not None:
+            self.evaluation_metrics.reset()
 
-        # create Save dir
-        if self.save_path is not None:
-            (self.save_path / part).mkdir(exist_ok=True, parents=True)
-
-        with torch.no_grad():
+        with torch.inference_mode():
             for batch_idx, batch in tqdm(
                 enumerate(dataloader),
                 desc=part,
                 total=len(dataloader),
             ):
-                batch = self.process_batch(
+                self.process_batch(
                     batch_idx=batch_idx,
                     batch=batch,
                     part=part,
                     metrics=self.evaluation_metrics,
                 )
 
+        if self.evaluation_metrics is None:
+            return {}
+
         return self.evaluation_metrics.result()
+
+    def _save_predictions(self, batch, part, prepared_batch=None):
+        """
+        Save predicted sources as separate wav files
+        """
+        if self.save_path is None:
+            return
+        if "mix_length" not in batch:
+            raise ValueError("mix_length is required to save predictions.")
+
+        preds = batch["preds"]
+        lengths = batch["mix_length"].tolist()
+        paths = batch.get("mix_path")
+
+        for i, length in enumerate(lengths):
+            if prepared_batch is not None:
+                prediction = prepared_batch[i][2]
+            else:
+                prediction = preds[i, :, : int(length)]
+
+            prediction = prediction.detach().cpu().float()
+
+            if paths is not None and paths[i] is not None:
+                stem = Path(paths[i]).stem
+            else:
+                stem = "sample"
+
+            output_id = self._sample_index
+            self._sample_index += 1
+
+            for source_idx in range(2):
+                output_dir = self.save_path / part / f"source_{source_idx + 1}"
+                output_dir.mkdir(exist_ok=True, parents=True)
+
+                output_path = output_dir / f"{output_id:06d}_{stem}.wav"
+
+                torchaudio.save(
+                    str(output_path),
+                    prediction[source_idx].unsqueeze(0),
+                    self.sample_rate,
+                    encoding="PCM_F",
+                    bits_per_sample=32,
+                )

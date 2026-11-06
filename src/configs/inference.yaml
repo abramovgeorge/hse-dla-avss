@@ -1,13 +1,17 @@
+
 defaults:
   - model: baseline
-  - metrics: example
-  - datasets: example_eval # we do not want to run inference on training data
-  - dataloader: example
-  - transforms: example
+  - metrics: baseline
+  - datasets: inference
+  - dataloader: baseline
+  - transforms: baseline
   - _self_
+
 inferencer:
-  device_tensors: ["data_object", "labels"] # which tensors should be on device (ex. GPU)
-  device: auto # device name or "auto"
-  save_path: "example" # any name here, can be a dataset name
+  device_tensors: ["mix", "mix_stft", "s1", "s2"]
+  device: auto
+  save_path: "avss_inference"
   seed: 1
-  from_pretrained: "saved/model_best.pth" # path to the pretrained model
+  from_pretrained: null
+  sample_rate: 16000
+  skip_model_load: true

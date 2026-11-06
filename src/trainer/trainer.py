@@ -1,4 +1,5 @@
 from src.logger.utils import plot_spectrogram
+from src.metrics.source_separation import BaseSeparationMetric
 from src.metrics.tracker import MetricTracker
 from src.trainer.base_trainer import BaseTrainer
 
@@ -49,11 +50,25 @@ class Trainer(BaseTrainer):
                 self.lr_scheduler.step()
 
         # update metrics for each loss (in case of multiple losses)
+        batch_size = batch["mix"].shape[0]
+
         for loss_name in self.config.writer.loss_names:
-            metrics.update(loss_name, batch[loss_name].item())
+            metrics.update(loss_name, batch[loss_name].item(), n=batch_size)
+
+        # Prepare separation data only once for all separation metrics
+        prepared_batch = None
 
         for met in metric_funcs:
-            metrics.update(met.name, met(**batch))
+            if isinstance(met, BaseSeparationMetric):
+                if prepared_batch is None:
+                    prepared_batch = met.prepare_batch(batch)
+
+                value = met(prepared_batch=prepared_batch)
+            else:
+                value = met(**batch)
+
+            metrics.update(met.name, value, n=batch_size)
+
         return batch
 
     def _log_batch(self, batch_idx, batch, mode="train"):
