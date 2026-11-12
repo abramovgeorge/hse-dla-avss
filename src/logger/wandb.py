@@ -3,6 +3,9 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
+from torch import Tensor
+from torchvision.transforms import ToPILImage
+
 
 class WandBWriter:
     """
@@ -153,6 +156,9 @@ class WandBWriter:
             image (Path | ndarray | Image): image in the WandB-friendly
                 format.
         """
+        if isinstance(image, Tensor):
+            image = ToPILImage()(image.detach().cpu()).convert("RGB")
+
         self.wandb.log(
             {self._object_name(image_name): self.wandb.Image(image)}, step=self.step
         )

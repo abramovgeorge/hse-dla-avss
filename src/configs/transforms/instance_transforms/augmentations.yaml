@@ -1,0 +1,19 @@
+defaults:
+  - baseline
+  - _self_
+
+train:
+  mix_stft_aug:
+    _target_: torch.nn.Sequential
+    _args_:
+      - _target_: torchvision.transforms.RandomApply
+        p: 0.5 # Probability
+        transforms:
+          - _target_: src.transforms.spec_augs.FrequencyMasking
+            freq_mask_param: 16
+      - _target_: torchvision.transforms.RandomApply
+        p: 0.5 # Probability
+        transforms:
+          - _target_: src.transforms.spec_augs.TimeMasking
+            time_mask_param: 20
+            p: 0.1  # Maximum fraction of frames that can be masked.

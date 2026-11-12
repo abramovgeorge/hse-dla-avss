@@ -1,0 +1,7 @@
+train:
+  get_spectrogram:
+    _target_: torchaudio.transforms.Spectrogram
+    power: null
+
+inference:
+  get_spectrogram: ${..train.get_spectrogram}

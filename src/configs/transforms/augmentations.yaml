@@ -1,0 +1,3 @@
+defaults:
+  - baseline
+  - override instance_transforms: augmentations

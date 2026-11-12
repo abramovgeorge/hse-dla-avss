@@ -102,8 +102,12 @@ class Trainer(BaseTrainer):
         mix_stft_length,
         mix_stft_raw,
         mix_stft_raw_length,
+        mix_stft_aug=None,
         **batch,
     ):
+        if mix_stft_aug is not None:
+            mix_stft = mix_stft_aug
+
         spectrogram_for_plot = (
             mix_stft[0, :, : int(mix_stft_length[0])].detach().cpu().abs()
         )

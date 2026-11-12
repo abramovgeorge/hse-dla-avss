@@ -64,7 +64,7 @@ class UNet(nn.Module):
             n_fft=n_fft, win_length=win_length, hop_length=hop_length
         )
 
-    def forward(self, mix_stft, mix, **batch):
+    def forward(self, mix_stft, mix, mix_stft_aug=None, **batch):
         """
         Args:
             mix_stft: STFT of mix audio, shape (B, freqs, frames)
@@ -74,8 +74,8 @@ class UNet(nn.Module):
         """
 
         _, n_freqs, n_frames = mix_stft.shape
-
-        x = torch.log1p(mix_stft.abs()).unsqueeze(1)
+        features = mix_stft if mix_stft_aug is None else mix_stft_aug
+        x = torch.log1p(features.abs()).unsqueeze(1)
 
         # 2^4 = 16
         x = F.pad(x, (0, (-n_frames) % 16, 0, (-n_freqs % 16)))

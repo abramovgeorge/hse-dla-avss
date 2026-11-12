@@ -1,8 +1,7 @@
+defaults:
+  - stft
+  - _self_
 train:
-  get_spectrogram:
-    _target_: torchaudio.transforms.Spectrogram
-    power: null
-
   audio:
     _target_: src.transforms.wav_augs.Gain
     min_gain_in_db: -5.0
@@ -30,7 +29,43 @@ train:
         sample_rate: 16000
         p: 0.3
 
-inference:
-  get_spectrogram:
-    _target_: torchaudio.transforms.Spectrogram
-    power: null
+  speed:
+    _target_: torchvision.transforms.RandomChoice
+    p: [0.8, 0.1, 0.1]
+    transforms:
+      - _target_: torch.nn.Identity
+
+      - _target_: src.transforms.wav_augs.JointSpeedPerturbation
+        sample_rate: 16000
+        video_fps: 25
+        min_rate: 0.9
+        max_rate: 1.1
+        p: 1.0
+
+      - _target_: src.transforms.wav_augs.SingleSourceSpeedPerturbation
+        sample_rate: 16000
+        video_fps: 25
+        min_rate: 0.9
+        max_rate: 1.1
+        p: 1.0
+
+
+  video:
+    _target_: torchvision.transforms.Compose
+    transforms:
+      - _target_: src.transforms.video_augs.RandomBrightnessContrast
+        brightness: 0.15
+        contrast: 0.2
+        p: 0.3
+
+      - _target_: src.transforms.video_augs.RandomGaussianBlur
+        kernel_size: 5
+        sigma: [0.3, 1.2]
+        p: 0.2
+
+      - _target_: src.transforms.video_augs.RandomOcclusion
+        _convert_: all
+        scale: [0.02, 0.1]
+        ratio: [0.5, 2.0]
+        value: 0
+        p: 0.2

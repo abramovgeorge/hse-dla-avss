@@ -92,6 +92,19 @@ class BaseDataset(Dataset):
             audio = instance_data[field]
             instance_data[f"{field}_raw"] = audio.clone() if audio is not None else None
 
+        # Speed augmentation
+        speed_transform = self.instance_transforms.get("speed")
+        if speed_transform is not None:
+            instance_data = speed_transform(instance_data)
+
+        # Video augmentations
+        video_transform = self.instance_transforms.get("video")
+        if video_transform is not None:
+            for field in ("mouth_s1", "mouth_s2"):
+                video = instance_data.get(field)
+                if video is not None:
+                    instance_data[field] = video_transform(video)
+
         if self.instance_transforms.get("audio") is not None:
             fields = [
                 field
@@ -110,6 +123,9 @@ class BaseDataset(Dataset):
 
         instance_data["mix_stft"] = self.get_spectrogram(instance_data["mix"])
         instance_data["mix_stft_raw"] = self.get_spectrogram(instance_data["mix_raw"])
+
+        if self.instance_transforms.get("mix_stft_aug") is not None:
+            instance_data["mix_stft_aug"] = instance_data["mix_stft"].clone()
 
         instance_data = self.preprocess_data(instance_data)
 
@@ -157,7 +173,7 @@ class BaseDataset(Dataset):
         """
         if self.instance_transforms is not None:
             for transform_name in self.instance_transforms.keys():
-                if transform_name in ("get_spectrogram", "audio", "mix_only"):
+                if transform_name in ("get_spectrogram", "audio", "mix_only", "speed", "video"):
                     continue  # skip special key(s)
                 instance_data[transform_name] = self.instance_transforms[
                     transform_name

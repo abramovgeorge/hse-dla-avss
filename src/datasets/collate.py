@@ -27,8 +27,9 @@ def collate_fn(dataset_items: list[dict]):
         "mouth_s2",
         "mix_stft",
         "mix_stft_raw",
+        "mix_stft_aug",
     ):
-        if any(item[field] is None for item in dataset_items):
+        if any(item.get(field) is None for item in dataset_items):
             continue
 
         time_dim = 0 if field in ("mouth_s1", "mouth_s2") else -1
@@ -54,6 +55,7 @@ def collate_fn(dataset_items: list[dict]):
             "s2_raw",
             "mix_stft",
             "mix_stft_raw",
+            "mix_stft_aug",
         ):
             batch[field] = batch[field].squeeze(1)
         batch[f"{field}_length"] = torch.tensor(lens)
