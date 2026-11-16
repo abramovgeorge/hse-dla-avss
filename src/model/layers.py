@@ -75,38 +75,3 @@ class AttentionBlock1d(nn.Module):
         x = x + self.dropout(y).transpose(1, 2)  # res connection -> (B, D, L)
         x = x + self.ffn(x)  # another res connection
         return x
-
-
-class TFAR2d(nn.Module):
-    def __init__(self, channels, kernel_size=4):
-        super().__init__()
-
-        def make_net():
-            return nn.Sequential(
-                nn.Conv2d(
-                    channels,
-                    channels,
-                    kernel_size=kernel_size,
-                    padding="same",
-                    groups=channels,
-                ),
-                nn.GroupNorm(1, channels),
-            )
-
-        self.w1 = make_net()
-        self.w2 = make_net()
-        self.w3 = make_net()
-
-    def forward(self, m, n):
-        size = m.shape[-2:]
-        gate = F.interpolate(
-            torch.sigmoid(self.w1(n)),
-            size=size,
-            mode="nearest",
-        )
-        bias = F.interpolate(
-            self.w3(n),
-            size=size,
-            mode="nearest",
-        )
-        return gate * self.w2(m) + bias

@@ -1,9 +1,2 @@
-_target_: src.model.RTFSNet
-lip_checkpoint: data/pretrained/lipreading.pth
-num_channels: 256
-hidden_channels: 64
-num_repeats: 4
-num_levels: 2
-rnn_hidden_size: 32
-rnn_num_layers: 4
-num_heads: 4
+_target_: src.model.UNet
+num_channels: 16

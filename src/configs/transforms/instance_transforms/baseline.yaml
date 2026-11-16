@@ -29,25 +29,25 @@ train:
         sample_rate: 16000
         p: 0.3
 
-  # speed:
-  #   _target_: torchvision.transforms.RandomChoice
-  #   p: [0.8, 0.1, 0.1]
-  #   transforms:
-  #     - _target_: torch.nn.Identity
+  speed:
+    _target_: torchvision.transforms.RandomChoice
+    p: [0.8, 0.1, 0.1]
+    transforms:
+      - _target_: torch.nn.Identity
 
-  #     - _target_: src.transforms.wav_augs.JointSpeedPerturbation
-  #       sample_rate: 16000
-  #       video_fps: 25
-  #       min_rate: 0.9
-  #       max_rate: 1.1
-  #       p: 1.0
+      - _target_: src.transforms.wav_augs.JointSpeedPerturbation
+        sample_rate: 16000
+        video_fps: 25
+        min_rate: 0.9
+        max_rate: 1.1
+        p: 1.0
 
-  #     - _target_: src.transforms.wav_augs.SingleSourceSpeedPerturbation
-  #       sample_rate: 16000
-  #       video_fps: 25
-  #       min_rate: 0.9
-  #       max_rate: 1.1
-  #       p: 1.0
+      - _target_: src.transforms.wav_augs.SingleSourceSpeedPerturbation
+        sample_rate: 16000
+        video_fps: 25
+        min_rate: 0.9
+        max_rate: 1.1
+        p: 1.0
 
 
   video:
