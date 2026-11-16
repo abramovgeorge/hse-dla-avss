@@ -8,7 +8,7 @@ defaults:
   - _self_
 
 inferencer:
-  device_tensors: ["mix", "mix_stft", "s1", "s2"]
+  device_tensors: ["mix", "mix_stft", "s1", "s2", "mouth_s1", "mouth_s2"]
   device: auto
   save_path: "avss_inference"
   seed: 1
