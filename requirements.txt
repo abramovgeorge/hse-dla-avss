@@ -6,6 +6,7 @@ soundfile
 numpy==1.26.4
 torch_audiomentations
 audiomentations==0.43.1
+librosa
 pesq==0.0.4
 pystoi==0.4.1
 torchmetrics==1.9.0
