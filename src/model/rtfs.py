@@ -2,6 +2,7 @@ import torch
 import torch.nn as nn
 
 from src.model.audio import AudioDecoder, AudioEncoder
+from src.model.balanced_fusion import BalancedCAFFusion
 from src.model.fusion import CAFFusion
 from src.model.rtfs_block import RTFSBlock
 from src.model.s3 import S3
@@ -24,6 +25,7 @@ class RTFSNet(nn.Module):
         n_fft=400,
         win_length=None,
         hop_length=None,
+        use_balanced_caf=False,
     ):
         super().__init__()
 
@@ -51,7 +53,8 @@ class RTFSNet(nn.Module):
             num_heads=num_heads,
             qk_dim=qk_dim,
         )
-        self.fusion = CAFFusion(
+        fusion_cls = BalancedCAFFusion if use_balanced_caf else CAFFusion
+        self.fusion = fusion_cls(
             audio_channels=num_channels, video_channels=video_channels, heads=num_heads
         )
         self.s3 = S3(num_channels=num_channels)
