@@ -7,6 +7,7 @@ from tqdm.auto import tqdm
 
 from src.datasets.data_utils import inf_loop
 from src.metrics.tracker import MetricTracker
+from src.metrics.source_separation import BaseSeparationMetric
 from src.utils.io_utils import ROOT_PATH
 
 
@@ -333,6 +334,16 @@ class BaseTrainer:
                 stop_process = True
         return best, stop_process, not_improved_count
 
+    
+    def _prepare_separation_batch(self, batch):
+        """Prepare source pairs using the configured evaluation policy."""
+        metrics_config = self.config.get("metrics") or {}
+        permute_sources = metrics_config.get("permute_sources")
+        if permute_sources is None:
+            permute_sources = not getattr(self.model, "source_order_is_fixed", False)
+
+        return BaseSeparationMetric.prepare_batch(batch, permute_sources=permute_sources)
+    
     def move_batch_to_device(self, batch):
         """
         Move all necessary tensors to the device.

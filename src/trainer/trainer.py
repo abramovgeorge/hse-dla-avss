@@ -61,7 +61,7 @@ class Trainer(BaseTrainer):
         for met in metric_funcs:
             if isinstance(met, BaseSeparationMetric):
                 if prepared_batch is None:
-                    prepared_batch = met.prepare_batch(batch)
+                    prepared_batch = self._prepare_separation_batch(batch)
 
                 value = met(prepared_batch=prepared_batch)
             else:

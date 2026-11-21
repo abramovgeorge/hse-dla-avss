@@ -1,3 +1,4 @@
+permute_sources: null
 train: []
 inference:
   - _target_: src.metrics.SISNRiMetric

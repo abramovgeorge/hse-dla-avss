@@ -10,6 +10,7 @@ from src.model.video_encoder import VideoEncoder
 
 
 class RTFSNet(nn.Module):
+    source_order_is_fixed = True
     def __init__(
         self,
         lip_checkpoint,

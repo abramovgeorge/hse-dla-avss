@@ -11,7 +11,7 @@ from src.metrics.base_metric import BaseMetric
 
 
 @torch.no_grad()
-def order_preds(preds, mix, s1, s2, mix_length, s1_length=None, s2_length=None):
+def order_preds(preds, mix, s1, s2, mix_length, s1_length=None, s2_length=None, permute_sources=True):
     """
     Trim padding and align predicted sources with reference sources.
 
@@ -59,12 +59,14 @@ def order_preds(preds, mix, s1, s2, mix_length, s1_length=None, s2_length=None):
         target = sources[i, :, :length]
         mixture = mixes[i, :length]
 
-        direct_score = si_snr(pred, target).mean()
-        swapped_score = si_snr(pred.flip(0), target).mean()
+        if permute_sources:
+            swapped = pred.flip(0)
+            direct_score = si_snr(pred, target).mean()
+            swapped_score = si_snr(swapped, target).mean()
 
-        if swapped_score > direct_score:
-            pred = pred.flip(0)
-
+            if swapped_score > direct_score:
+                pred = swapped
+        
         output.append((mixture, target, pred))
 
     return output
@@ -75,7 +77,7 @@ class BaseSeparationMetric(BaseMetric):
 
     @staticmethod
     @torch.no_grad()
-    def prepare_batch(batch):
+    def prepare_batch(batch, permute_sources=True):
         return order_preds(
             preds=batch["preds"],
             mix=batch["mix"],
@@ -84,6 +86,7 @@ class BaseSeparationMetric(BaseMetric):
             mix_length=batch["mix_length"],
             s1_length=batch.get("s1_length"),
             s2_length=batch.get("s2_length"),
+            permute_sources=permute_sources,
         )
 
     @abstractmethod

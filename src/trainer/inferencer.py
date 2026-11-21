@@ -142,7 +142,7 @@ class Inferencer(BaseTrainer):
                             f"Missing fields: {missing}"
                         )
 
-                    prepared_batch = met.prepare_batch(batch)
+                    prepared_batch = self._prepare_separation_batch(batch)
 
                 value = met(prepared_batch=prepared_batch)
             else:
@@ -155,7 +155,7 @@ class Inferencer(BaseTrainer):
             reference_fields = ("mix", "s1", "s2", "mix_length")
 
             if all(field in batch for field in reference_fields):
-                prepared_batch = BaseSeparationMetric.prepare_batch(batch)
+                prepared_batch = self._prepare_separation_batch(batch)
 
         self._save_predictions(
             batch=batch,
