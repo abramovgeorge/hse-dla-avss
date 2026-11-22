@@ -1,16 +1,17 @@
 import math
 
 import torch
+import torch.nn as nn
 from torch.nn import functional as F
 
-from src.loss.pit_si_snr import PITSiSNRLoss
 
-
-class PITSiSNRWithAVContrastiveLoss(PITSiSNRLoss):
+class AVContrastiveLoss(nn.Module):
     """Add symmetric audio-video matching within each two-speaker mixture."""
 
-    def __init__(self, contrastive_weight=0.1, temperature=0.1):
+    def __init__(self, separation_loss, contrastive_weight=0.1, temperature=0.1):
         super().__init__()
+        self.separation_loss = separation_loss
+
         if not math.isfinite(contrastive_weight) or contrastive_weight < 0:
             raise ValueError("contrastive_weight must be finite and non-negative.")
         if not math.isfinite(temperature) or temperature <= 0:
@@ -20,7 +21,9 @@ class PITSiSNRWithAVContrastiveLoss(PITSiSNRLoss):
         self.requires_av_embeddings = contrastive_weight > 0
 
     def forward(self, preds, s1, s2, mix_length, av_embeddings=None, **batch):
-        separation_loss = super().forward(preds, s1, s2, mix_length, **batch)["loss"]
+        separation_loss = self.separation_loss(preds, s1, s2, mix_length, **batch)[
+            "loss"
+        ]
         if self.requires_av_embeddings:
             if av_embeddings is None:
                 raise ValueError(
@@ -28,7 +31,11 @@ class PITSiSNRWithAVContrastiveLoss(PITSiSNRLoss):
                 )
             audio, video = av_embeddings
             expected = (preds.size(0), 2)
-            if audio.ndim != 3 or audio.shape[:2] != expected or audio.shape != video.shape:
+            if (
+                audio.ndim != 3
+                or audio.shape[:2] != expected
+                or audio.shape != video.shape
+            ):
                 raise ValueError(
                     "Expected matching audio and video embeddings (B, 2, D)."
                 )
