@@ -7,3 +7,4 @@ num_levels: 2
 rnn_hidden_size: 32
 rnn_num_layers: 4
 num_heads: 4
+contrastive_embedding_dim: null
