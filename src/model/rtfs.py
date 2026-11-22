@@ -12,6 +12,7 @@ from src.model.av_projection import AudioVisualProjection
 
 class RTFSNet(nn.Module):
     source_order_is_fixed = True
+
     def __init__(
         self,
         lip_checkpoint,
@@ -29,13 +30,17 @@ class RTFSNet(nn.Module):
         hop_length=None,
         use_balanced_caf=False,
         contrastive_embedding_dim=None,
+        use_magnitude=False,
     ):
         super().__init__()
 
         self.num_repeats = num_repeats
         n_freqs = n_fft // 2 + 1
 
-        self.audio_encoder = AudioEncoder(num_channels=num_channels)
+        self.audio_encoder = AudioEncoder(
+            num_channels=num_channels,
+            use_magnitude=use_magnitude,
+        )
         self.audio_decoder = AudioDecoder(
             num_channels=num_channels,
             n_fft=n_fft,
