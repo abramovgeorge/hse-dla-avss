@@ -4,9 +4,15 @@ from torchaudio.transforms import InverseSpectrogram
 
 
 class AudioEncoder(nn.Module):
-    def __init__(self, num_channels=256):
+    def __init__(self, num_channels=256, use_magnitude=False):
         super().__init__()
-        self.conv = nn.Conv2d(2, num_channels, 3, padding=1)
+        self.conv = nn.Conv2d(
+            3 if use_magnitude else 2,
+            num_channels,
+            3,
+            padding=1,
+        )
+        self.use_magnitude = use_magnitude
 
     def forward(self, mix_stft):
         """
@@ -16,6 +22,8 @@ class AudioEncoder(nn.Module):
             Audio feats, shape (B, C, T, F)
         """
         x = torch.stack((mix_stft.real, mix_stft.imag), dim=1)  # (B, 2, F, T)
+        if self.use_magnitude:
+            x = torch.cat((x, mix_stft.abs().unsqueeze(1)), dim=1)  # (B, 3, F, T)
         return self.conv(x.transpose(-1, -2))
 
 
