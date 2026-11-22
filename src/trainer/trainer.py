@@ -36,7 +36,11 @@ class Trainer(BaseTrainer):
             metric_funcs = self.metrics["train"]
             self.optimizer.zero_grad()
 
-        outputs = self.model(**batch)
+        model_kwargs = {}
+        if getattr(self.criterion, "requires_av_embeddings", False):
+            model_kwargs["return_av_embeddings"] = True
+        outputs = self.model(**batch, **model_kwargs)
+
         batch.update(outputs)
 
         all_losses = self.criterion(**batch)

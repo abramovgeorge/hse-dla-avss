@@ -1,0 +1,12 @@
+defaults:
+  - baseline
+  - _self_
+
+model:
+  contrastive_embedding_dim: 128
+
+loss_function:
+  _target_: src.loss.PITSiSNRWithAVContrastiveLoss
+  contrastive_weight: 0.1
+  temperature: 0.1
+  

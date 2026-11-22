@@ -7,6 +7,7 @@ from src.model.fusion import CAFFusion
 from src.model.rtfs_block import RTFSBlock
 from src.model.s3 import S3
 from src.model.video_encoder import VideoEncoder
+from src.model.av_projection import AudioVisualProjection
 
 
 class RTFSNet(nn.Module):
@@ -27,6 +28,7 @@ class RTFSNet(nn.Module):
         win_length=None,
         hop_length=None,
         use_balanced_caf=False,
+        contrastive_embedding_dim=None,
     ):
         super().__init__()
 
@@ -60,13 +62,22 @@ class RTFSNet(nn.Module):
         )
         self.s3 = S3(num_channels=num_channels)
 
-    def separate_source(self, a0, proc_audio, mouth, stft_length, output_length):
+        self.av_projection = (
+            AudioVisualProjection(video_channels, contrastive_embedding_dim)
+            if contrastive_embedding_dim is not None
+            else None
+        )
+
+    def separate_source(self, a0, proc_audio, mouth, stft_length, output_length, return_video=False):
         video = self.video_encoder(mouth)
         ar = self.fusion(proc_audio, video)
         for _ in range(self.num_repeats - 1):
             ar = self.rtfs_block(ar + a0, stft_length)
         output = self.s3(a0, ar)
-        return self.audio_decoder(output, output_length)
+        waveform = self.audio_decoder(output, output_length)
+        if return_video:
+            return waveform, video
+        return waveform
 
     def forward(
         self,
@@ -76,6 +87,7 @@ class RTFSNet(nn.Module):
         mouth_s1,
         mouth_s2,
         mix_stft_aug=None,
+        return_av_embeddings=False,
         **batch,
     ):
         """
@@ -95,17 +107,44 @@ class RTFSNet(nn.Module):
             a0 if mix_stft_aug is None else self.audio_encoder(mix_stft_aug),
             mix_stft_length,
         )
-        preds = list(
-            self.separate_source(
+
+        if return_av_embeddings and self.av_projection is None:
+            raise ValueError("Set model.contrastive_embedding_dim to use AV embeddings.")
+
+        preds = []
+        audio_embeddings = []
+        video_embeddings = []
+
+        for source, mouth in enumerate((mouth_s1, mouth_s2), start=1):
+            separated = self.separate_source(
                 a0=a0,
                 proc_audio=proc_audio,
                 mouth=mouth,
                 stft_length=mix_stft_length,
                 output_length=mix.shape[-1],
+                return_video=return_av_embeddings,
             )
-            for mouth in (mouth_s1, mouth_s2)
-        )
-        return {"preds": torch.stack(preds, dim=1)}
+            if return_av_embeddings:
+                waveform, video = separated
+                audio_embedding, video_embedding = self.av_projection(
+                    waveform,
+                    video,
+                    batch["mix_length"],
+                    batch[f"mouth_s{source}_length"],
+                )
+                audio_embeddings.append(audio_embedding)
+                video_embeddings.append(video_embedding)
+                preds.append(waveform)
+            else:
+                preds.append(separated)
+
+        outputs = {"preds": torch.stack(preds, dim=1)}
+        if return_av_embeddings:
+            outputs["av_embeddings"] = (
+                torch.stack(audio_embeddings, dim=1),
+                torch.stack(video_embeddings, dim=1),
+            )
+        return outputs
 
     def __str__(self):
         """
