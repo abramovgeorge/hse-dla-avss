@@ -1,0 +1,50 @@
+\section{Introduction}\label{sec:introduction}
+
+Recovering individual voices from overlapping speech is a
+central problem in speech processing. Audio-visual speech
+separation (AVSS) uses synchronized visual information, such
+as lip movements, to guide the extraction of a target speaker
+from an acoustic mixture. The benefit of using a mix of modalities
+depends on how the acoustic and visual representations
+are combined, making multimodal fusion an important part
+of the whole separation pipeline.
+
+We build on RTFS-Net~\cite{pegg2024rtfsnet}, which combines
+recurrent time-frequency modelling with cross-dimensional
+attention fusion (CAF). Its modular architecture provides
+a good baseline for investigating possible improvements to the fusion
+mechanism while keeping the overall separation pipeline.
+In our two-speaker setting, the same separator model recovers
+each speaker by conditioning on the corresponding mouth video clips.
+
+Recent work on contribution-aware multimodal balancing,
+including CAMB-Net~\cite{xu2026balance}, examines unequal
+modality contributions and uses them to guide feature
+refinement. This new perspective motivates us to investigate
+the influence of visual conditioning during training.
+The source videos in our dataset contain clearly visible
+mouth regions. Our goal is to investigate means of keeping
+audio information as a primary sources of knowledge
+while taking advantage of additional support
+from visual representations.
+
+To answer it, we implement a simplified
+extension of the CAF block, referred to as Balanced CAF.
+Inspired by CAMB-Net, this variant uses estimated modality
+contributions to control visual feature refinement inside
+the RTFS-Net pipeline. Our focus is on the effect of this
+modification on separation quality and the model's use
+of visual information.
+
+The main contributions of this project are as follows:
+\begin{itemize}
+    \item We implement and adapt an RTFS-Net-based system
+    for two-speaker separation on the AVSS dataset provided
+    as part of the course project.
+    \item We implement a simplified Balanced CAF variant
+    to investigate contribution-aware control of visual
+    conditioning.
+    \item We develop a configurable training pipeline
+    incorporating synchronized audio-visual tempo perturbation
+    and an optional audio-visual contrastive objective.
+\end{itemize}

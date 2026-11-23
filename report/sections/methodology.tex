@@ -1,0 +1,64 @@
+\section{Methodology}
+\label{sec:methodology}
+
+\subsection{Overview}
+\label{sec:method_overview}
+Our system follows the RTFS-Net framework~\cite{pegg2024rtfsnet}.
+The mixture is encoded in the time-frequency domain and processed
+by an initial RTFS block. In parallel, a frozen lip encoder and a
+trainable visual preprocessing (VP) block extract the target
+speaker's visual features. Cross-dimensional attention fusion
+(CAF) combines the two representations, followed by recurrent
+RTFS processing, spectral source separation, and waveform
+decoding. We recover both speakers by conditioning the same
+separator on each speaker's mouth video in turn.
+
+\subsection{Video Encoder and VP Block}
+\label{sec:method_video}
+The video branch combines a frozen lip encoder with a trainable
+visual preprocessing (VP) block. In place of the CTCNet-Lip
+encoder used in RTFS-Net~\cite{pegg2024rtfsnet}, we use the
+visual front end of an LRW-pretrained DC-TCN lipreading
+model~\cite{ma2021lip,ma2022training}. We retain its 3D
+convolutional front end and frame-wise ResNet-18%
+~\cite{he2016resnet}, discarding the DC-TCN back end and
+classification head. Encoder parameters and batch-normalization
+statistics remain frozen during training.
+
+Following RTFS-Net, the VP block combines features at multiple
+temporal scales, processes them with self-attention and a
+convolutional FFN at the coarsest scale, and restores the original
+resolution using one-dimensional TF-AR units and residual
+connections. Compared with the TDANet attention formulation%
+~\cite{li2023tdanet}, our implementation omits explicit positional
+encodings, applies layer normalization over channels before
+attention, and uses batch normalization only after the first
+FFN convolution.
+
+\subsection{Cross-Dimensional Attention Fusion}
+\label{sec:method_caf}
+We implement the two-branch cross-dimensional attention fusion
+(CAF) block from RTFS-Net~\cite{pegg2024rtfsnet} to condition
+the audio representation on the target speaker's visual
+features. In the attention branch, a grouped visual projection
+produces multiple head responses for each audio channel.
+We average these responses within each group and apply
+softmax over audio channels at each video time step.
+The resulting weights modulate the projected audio features.
+
+The second branch multiplies a ReLU-activated audio projection
+by a separate visual projection. In both branches, the visual
+tensors are aligned to the audio sequence using nearest-neighbor
+interpolation and broadcast across the frequency dimension.
+The two branch outputs are summed to obtain the fused
+representation. All projection outputs use single-group
+group normalization.
+
+This block serves as the baseline fusion module and is also
+reused within the Balanced CAF extension described in
+the next section.
+\subsection{Balanced CAF}
+\label{sec:method_balanced_caf}
+
+\subsection{RTFS Blocks and Decoder}
+\label{sec:method_rtfs}

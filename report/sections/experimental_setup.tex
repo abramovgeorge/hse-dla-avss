@@ -1,0 +1,17 @@
+\section{Experimental Setup}\label{sec:experimental_setup}
+
+\subsection{Dataset}\label{sec:setup_dataset}
+We conducted our experiments and training on the AVSS dataset provided as part of the project task. Our models were trained on two-second recordings sampled at 16 kHz. AVSS dataset also provides grayscale mouth video clips sampled at 25 fps with a resolution of $96\times96$ pixels.
+Before visual feature extraction, the frames are center-cropped to $88\times88$ pixels.
+\subsection{Metrics}\label{sec:setup_metrics}
+TO DO
+\subsection{Training Details}\label{sec:setup_training}
+TO DO
+\subsection{Data Augmentation}\label{sec:setup_augmentation}
+\paragraph{Tempo perturbation}
+We implement synchronized audio-visual tempo augmentation.
+When enabled, the augmentation leaves the sample unchanged
+with probability 0.8, modifies both speakers with probability
+0.1, and modifies one randomly selected speaker with probability
+0.1. A tempo factor is sampled uniformly from $[0.9,1.0]$;
+the joint mode uses the same factor for both speakers.

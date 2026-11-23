@@ -1,0 +1,46 @@
+\documentclass[10pt,conference,compsocconf]{IEEEtran}
+
+\usepackage[dvipsnames]{xcolor}
+\PassOptionsToPackage{hyphens}{url}\usepackage[
+colorlinks = true,
+linkcolor = BlueViolet,
+urlcolor  = BlueViolet,
+citecolor = BlueViolet,
+anchorcolor = BlueViolet
+]{hyperref}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+\title{Title}
+
+\author{
+  Georgy Abramov, Yulia Antipova, Oleg Musatov\\
+  \textit{Faculty Of Computer Science, HSE, Moscow}\\
+  \texttt{author1@edu.hse.ru, author2@edu.hse.ru, oamusatov@edu.hse.ru}\\ \ \\
+  \textit{Last Edit Date: \today}
+}
+
+\maketitle
+
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/related_work}
+\input{sections/methodology}
+\input{sections/experimental_setup}
+\input{sections/results}
+\input{sections/discussion}
+\input{sections/conclusion}
+\input{sections/contributions}
+
+\nocite{*}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
