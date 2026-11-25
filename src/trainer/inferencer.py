@@ -125,6 +125,14 @@ class Inferencer(BaseTrainer):
         outputs = self.model(**batch)
         batch.update(outputs)
 
+        if self.cfg_trainer.get("normalize_output", False):
+            preds = batch["preds"].clone()
+            for i, length in enumerate(batch["mix_length"].tolist()):
+                waveform = preds[i, :, : int(length)]
+                peak = waveform.abs().amax(dim=-1, keepdim=True)
+                waveform.mul_(0.9 / peak.clamp_min(1e-8))
+            batch["preds"] = preds
+
         batch_size = batch["preds"].shape[0]
         metric_funcs = self.metrics.get("inference", []) if metrics is not None else []
 
