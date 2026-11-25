@@ -12,6 +12,6 @@ inferencer:
   device: auto
   save_path: "avss_inference"
   seed: 1
-  from_pretrained: null
+  from_pretrained: saved/avss_final/model_best.pth
+  use_checkpoint_config: true
   sample_rate: 16000
-  skip_model_load: true

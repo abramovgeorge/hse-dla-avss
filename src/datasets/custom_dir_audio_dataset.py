@@ -8,6 +8,8 @@ from src.datasets.base_dataset import BaseDataset
 class CustomDirAudioDataset(BaseDataset):
     def __init__(self, dataset_root, split, *args, **kwargs):
         dataset_root = Path(dataset_root)
+        if split == "auto":
+            split = "" if (dataset_root / "audio" / "mix").is_dir() else "test"
         audio_dir = dataset_root / "audio" / split
         mix_dir = audio_dir / "mix"
         mouths_dir = dataset_root / "mouths"
