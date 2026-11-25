@@ -59,6 +59,57 @@ reused within the Balanced CAF extension described in
 the next section.
 \subsection{Balanced CAF}
 \label{sec:method_balanced_caf}
+Balanced CAF extends the baseline fusion block described in
+Section~\ref{sec:method_caf} by refining the target speaker's visual
+features using the audio mixture and the output of the first CAF pass.
+As shown in Fig.~\ref{fig:balanced_caf}, the CAF block is applied twice
+with shared parameters $\theta$, and a correction is added to
+the visual features between the two passes. Following the idea
+introduced in CAMB-Net~\cite{cambnet}, we determine the correction
+weight by comparing the audio and visual features with the initial
+fused representation
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/Balanced_CAF.png}
+  \caption{Balanced CAF architecture. A frame-wise weighted visual
+  correction is applied between two CAF passes with shared parameters.}
+  \label{fig:balanced_caf}
+\end{figure*}
+
+The module takes the audio mixture features
+\(a \in \mathbb{R}^{C_a \times T_a \times F}\) and the target speaker's
+visual features \(v \in \mathbb{R}^{C_v \times T_v}\) as input.
+The first CAF pass produces the fused representation
+\(z = \operatorname{CAF}_{\theta}(a,v)\). To enable frame-wise
+comparison, the audio, visual, and fused representations are aligned
+in time and projected to a common channel dimension. First, \(a\) and \(z\) are averaged over the frequency axis and linearly
+interpolated to match the length \(T_v\).
+We then apply the same linear projection to the channels of \(a\) and \(z\)
+and use a separate projection with the same output dimension for \(v\). Using the resulting sequences
+\(\tilde a\), \(\tilde v\), and \(\tilde z\), we compute two cosine
+similarities for each video frame \(t\):
+\[
+s_{a,t} = \cos(\tilde a_t,\tilde z_t), \qquad
+s_{v,t} = \cos(\tilde v_t,\tilde z_t).
+\]
+We apply a softmax over the two similarities and use the component
+associated with the audio features as the correction weight:
+\[
+w_t = \frac{\exp(s_{a,t})}{\exp(s_{a,t}) + \exp(s_{v,t})}.
+\]
+
+The \textit{Visual Correction} block in Fig.~\ref{fig:balanced_caf}
+computes the correction \(\Delta v \in \mathbb{R}^{C_v \times T_v}\)
+using a convolutional network that takes the channel-wise
+concatenation of \(\tilde a\), \(\tilde v\), and \(\tilde z\) as input.
+At each frame \(t\), the scalar weight \(w_t\) scales the correction
+across all visual channels. The second CAF pass combines the original
+audio features \(a\) with the refined visual features \(v'\):
+\[
+v'_t = v_t + w_t \Delta v_t, \qquad
+a_{\mathrm{out}} = \operatorname{CAF}_{\theta}(a,v').
+\]
 
 \subsection{RTFS Blocks and Decoder}
 \label{sec:method_rtfs}

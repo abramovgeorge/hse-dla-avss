@@ -4,10 +4,66 @@
 We conducted our experiments and training on the AVSS dataset provided as part of the project task. Our models were trained on two-second recordings sampled at 16 kHz. AVSS dataset also provides grayscale mouth video clips sampled at 25 fps with a resolution of $96\times96$ pixels.
 Before visual feature extraction, the frames are center-cropped to $88\times88$ pixels.
 \subsection{Metrics}\label{sec:setup_metrics}
-TO DO
+As in CAMB-Net~\cite{cambnet}, we use SI-SNRi, SDRi, and PESQ.
+The first two metrics quantify the improvement achieved by
+separation relative to the input mixture. PESQ characterizes
+perceived speech quality. We additionally compute STOI to assess
+speech intelligibility. For all four metrics, higher values
+indicate better results.
+
+For the audio-only model, we select the permutation of the two
+output signals that maximizes the mean SI-SNR across the two
+speakers. We use this assignment for all four metrics. For the
+audio-visual models, we preserve the output order defined by the
+input videos. Each separated signal is compared with the reference
+signal of the speaker in the corresponding input video.
 \subsection{Training Details}\label{sec:setup_training}
-TO DO
+\paragraph{Contrastive loss}
+An additional contrastive loss term is used to align the separated audio signals with the visual features of the corresponding speakers. Let \(a_i\) denote the embedding of
+the \(i\)-th separated audio signal and \(v_j\) the video embedding
+of the \(j\)-th speaker in the same mixture. The logit for each
+audio-video pair is defined as
+\[
+S_{ij} = \frac{\cos(a_i,v_j)}{\tau},
+\qquad \tau = 0.1.
+\]
+
+For each two-speaker mixture, the diagonal entries \(S_{ii}\)
+correspond to positive pairs, and the off-diagonal entries
+correspond to negative pairs. The contrastive loss combines audio-to-video and video-to-audio matching:
+\[
+\mathcal{L}_{\mathrm{AV}}
+=
+-\frac{1}{4}\sum_{i=1}^{2}
+\left[
+\log\frac{\exp(S_{ii})}{\sum_{j=1}^{2}\exp(S_{ij})}
++
+\log\frac{\exp(S_{ii})}{\sum_{j=1}^{2}\exp(S_{ji})}
+\right].
+\]
+
+The first term is the log-probability of selecting the matching
+video for each audio signal, the second is the log-probability
+of selecting the matching audio signal for each video. In both cases,
+the selection is made between two candidates from the same mixture. The loss is averaged over the mixtures in
+the batch. The contrastive term is disabled by default. When
+enabled, it is added to the main training objective with a weight
+of \(0.1\).
 \subsection{Data Augmentation}\label{sec:setup_augmentation}
+\paragraph{Tempo perturbation}
+\subsection{Data Augmentation}
+\label{sec:setup_augmentation}
+
+Augmentations are applied only to the training set.
+
+\paragraph{Audio augmentation}
+With probability 0.5, a gain between $-5$ and $+5$~dB is applied
+using the same gain factor for the mixture and both reference signals.
+Colored noise and background noise are added only to the mixture,
+with probabilities 0.5 and 0.3, respectively. For both noise types,
+the signal-to-noise ratio ranges from 15 to 20~dB. The spectral decay
+parameter for colored noise ranges from 0 to 2.
+
 \paragraph{Tempo perturbation}
 We implement synchronized audio-visual tempo augmentation.
 When enabled, the augmentation leaves the sample unchanged
@@ -15,3 +71,22 @@ with probability 0.8, modifies both speakers with probability
 0.1, and modifies one randomly selected speaker with probability
 0.1. A tempo factor is sampled uniformly from $[0.9,1.0]$;
 the joint mode uses the same factor for both speakers.
+
+\paragraph{Visual augmentation}
+Brightness and contrast are adjusted with probability 0.3.
+The brightness and contrast factors are sampled from $[0.85,1.15]$
+and $[0.8,1.2]$, respectively. Gaussian blur is applied with
+probability 0.2 using a $5\times5$ kernel and a standard deviation
+$\sigma$ between 0.3 and 1.2. With probability 0.2, the pixels
+in a randomly selected rectangular region are set to zero. The
+region covers 2--10\% of the frame area and has an aspect ratio
+between 0.5 and 2.
+
+\paragraph{Spectrogram masking}
+Frequency and time masking are applied to the
+mixture spectrogram, each with probability 0.5. The upper bound
+on the frequency mask width is 16 frequency bins. The time mask
+width is limited to 20 frames and to 10\% of the spectrogram's
+temporal length. The masked copy is used for feature extraction,
+and the unmasked mixture representation is used to reconstruct
+the separated signals.

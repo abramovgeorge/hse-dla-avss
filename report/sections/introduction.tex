@@ -18,19 +18,17 @@ In our two-speaker setting, the same separator model recovers
 each speaker by conditioning on the corresponding mouth video clips.
 
 Recent work on contribution-aware multimodal balancing,
-including CAMB-Net~\cite{xu2026balance}, examines unequal
+including CAMB-Net~\cite{cambnet}, examines unequal
 modality contributions and uses them to guide feature
 refinement. This new perspective motivates us to investigate
 the influence of visual conditioning during training.
 The source videos in our dataset contain clearly visible
 mouth regions. Our goal is to investigate means of keeping
-audio information as a primary sources of knowledge
+audio information as a primary source of knowledge
 while taking advantage of additional support
 from visual representations.
 
-To answer it, we implement a simplified
-extension of the CAF block, referred to as Balanced CAF.
-Inspired by CAMB-Net, this variant uses estimated modality
+To answer it, we implement Balanced CAF, an extension of the baseline CAF block in RTFS-Net. Inspired by CAMB-Net, this variant uses estimated modality
 contributions to control visual feature refinement inside
 the RTFS-Net pipeline. Our focus is on the effect of this
 modification on separation quality and the model's use
@@ -41,9 +39,7 @@ The main contributions of this project are as follows:
     \item We implement and adapt an RTFS-Net-based system
     for two-speaker separation on the AVSS dataset provided
     as part of the course project.
-    \item We implement a simplified Balanced CAF variant
-    to investigate contribution-aware control of visual
-    conditioning.
+    \item We implement Balanced CAF, an extension of the baseline CAF block that uses estimated modality contributions to guide visual feature refinement.
     \item We develop a configurable training pipeline
     incorporating synchronized audio-visual tempo perturbation
     and an optional audio-visual contrastive objective.
