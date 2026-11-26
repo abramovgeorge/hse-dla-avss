@@ -1,5 +1,27 @@
 \section{Related Work}\label{sec:related_work}
 
 \subsection{Audio-Only Speech Separation}\label{sec:related_audio}
-
+Early time-domain approaches such as TasNet and Conv-TasNet~\cite{luo2017tasnet,luo2019convtasnet}
+perform separation in a learned representation of the waveform,
+achieving strong performance in clean conditions.
+Dual-Path RNN~\cite{luo2020dprnn} models audio through
+intra- and inter-chunk recurrent processing, capturing
+long-range temporal structures.
+TF-GridNet~\cite{wang2022tfgridnet} instead operates on complex
+spectrograms, combining temporal and spectral modelling.
+These approaches provide context for the time-frequency
+processing used in our RTFS-Net-based system.
 \subsection{Audio-Visual Speech Separation}\label{sec:related_av}
+RTFS-Net~\cite{pegg2024rtfsnet} uses cross-dimensional
+attention fusion to combine audio and visual features with
+different temporal and spatial resolutions, providing
+a mechanism for incorporating visual cues into time-frequency
+processing.
+
+CAMB-Net~\cite{cambnet} addresses the unequal contribution
+of the two modalities. It estimates their contributions
+through similarity to the fused representation and uses
+the dominant modality to refine less informative features
+of the weaker one. Our Balanced CAF draws on this
+contribution-based refinement strategy within the RTFS-Net
+fusion module.
