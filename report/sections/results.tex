@@ -64,7 +64,7 @@ The main findings are: magnitude inclusion and balanced CAF noticeably increase 
 
 \subsection{Final Runs}\label{sec:results_final}
 
-Finally, we select the best run (baseline balanced CAF and Magnitude enabled) and train it for $1.5\times$ more steps. We also train a model with contrastive loss enabled to check whether its subpar performance was due to requiring a larger number of steps to train. We also compute extended metrics on the best 20,000 steps model. The results can be seen in Table~\ref{tab:results_final}.
+Finally, we select the best run (baseline balanced CAF and Magnitude enabled) and train it for $1.5\times$ more steps. We also train a model with contrastive loss enabled to check whether its subpar performance was due to requiring a larger number of steps to train. We also compute extended metrics on the best 20,000 steps model. The results can be seen in Tables~\ref{tab:results_final}, ~\ref{tab:results_efficiency}.
 
 \begin{table}[t]
   \centering
@@ -80,6 +80,25 @@ Finally, we select the best run (baseline balanced CAF and Magnitude enabled) an
     Best & 30k & 10.749 & 11.263 & \textbf{2.1} & 0.893 \\
     Best \& contrastive & 30k & \textbf{10.851} & \textbf{11.355} &
     2.096 & \textbf{0.895} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Inference efficiency on a Tesla T4 for one audio mixture and one target video}
+  \label{tab:results_efficiency}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lrlr@{}}
+    \toprule
+    Metric & Value & Metric & Value \\
+    \midrule
+    Inference (ms) & 466.29 & Parameters & 19.91M \\
+    RTF            & 0.233  & Weights (MiB) & 76.19 \\
+    GPU peak (MiB) & 604.41 & Checkpoint (MiB) & 143.09 \\
+    GFLOPs         & 152.56 & & \\
     \bottomrule
   \end{tabular}
 \end{table}
