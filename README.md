@@ -97,3 +97,7 @@ python train.py writer.run_name=rtfs_baseline
 ```
 ## Demo
 Open `demo.ipynb` in a **fresh Google Colab runtime** for an example of how to run the inference and evaluation scripts.
+
+## Links
+
+See our [Comet ML project](https://www.comet.com/abramov-g-evg/hse-dla-avss/) for experiment runs and results.
