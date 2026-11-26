@@ -1,7 +1,7 @@
 from pathlib import Path
 
+import soundfile as sf
 import torch
-import torchaudio
 from tqdm.auto import tqdm
 
 from src.metrics.source_separation import BaseSeparationMetric
@@ -125,6 +125,14 @@ class Inferencer(BaseTrainer):
         outputs = self.model(**batch)
         batch.update(outputs)
 
+        if self.cfg_trainer.get("normalize_output", False):
+            preds = batch["preds"].clone()
+            for i, length in enumerate(batch["mix_length"].tolist()):
+                waveform = preds[i, :, : int(length)]
+                peak = waveform.abs().amax(dim=-1, keepdim=True)
+                waveform.mul_(0.9 / peak.clamp_min(1e-8))
+            batch["preds"] = preds
+
         batch_size = batch["preds"].shape[0]
         metric_funcs = self.metrics.get("inference", []) if metrics is not None else []
 
@@ -150,7 +158,7 @@ class Inferencer(BaseTrainer):
 
             metrics.update(met.name, value, n=batch_size)
 
-        # Apply PIT for saved predictions when reference sources are available
+        # Use the configured source ordering when references are available.
         if prepared_batch is None and self.save_path is not None:
             reference_fields = ("mix", "s1", "s2", "mix_length")
 
@@ -196,7 +204,7 @@ class Inferencer(BaseTrainer):
 
     def _save_predictions(self, batch, part, prepared_batch=None):
         """
-        Save predicted sources as separate wav files
+        Save predicted sources under s1/s2 with the original mixture filenames.
         """
         if self.save_path is None:
             return
@@ -216,23 +224,23 @@ class Inferencer(BaseTrainer):
             prediction = prediction.detach().cpu().float()
 
             if paths is not None and paths[i] is not None:
-                stem = Path(paths[i]).stem
+                filename = Path(paths[i]).name
+                if Path(filename).suffix not in {".wav", ".flac", ".mp3"}:
+                    filename = Path(filename).with_suffix(".wav").name
             else:
-                stem = "sample"
+                filename = "sample_{:06d}.wav".format(self._sample_index)
 
-            output_id = self._sample_index
             self._sample_index += 1
 
             for source_idx in range(2):
-                output_dir = self.save_path / part / f"source_{source_idx + 1}"
+                output_dir = self.save_path / part / f"s{source_idx + 1}"
                 output_dir.mkdir(exist_ok=True, parents=True)
 
-                output_path = output_dir / f"{output_id:06d}_{stem}.wav"
-
-                torchaudio.save(
-                    str(output_path),
-                    prediction[source_idx].unsqueeze(0),
+                output_path = output_dir / filename
+                subtype = {".wav": "FLOAT", ".flac": "PCM_24"}.get(output_path.suffix)
+                sf.write(
+                    output_path,
+                    prediction[source_idx].numpy(),
                     self.sample_rate,
-                    encoding="PCM_F",
-                    bits_per_sample=32,
+                    subtype=subtype,
                 )

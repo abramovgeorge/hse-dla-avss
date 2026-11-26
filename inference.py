@@ -3,6 +3,7 @@ import warnings
 import hydra
 import torch
 from hydra.utils import instantiate
+from omegaconf import OmegaConf, open_dict
 
 from src.datasets.data_utils import get_dataloaders
 from src.trainer import Inferencer
@@ -24,6 +25,29 @@ def main(config):
     """
     set_random_seed(config.inferencer.seed)
 
+    checkpoint_path = ROOT_PATH / config.inferencer.from_pretrained
+    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    if config.inferencer.get("use_checkpoint_config", False):
+        if "config" not in checkpoint:
+            raise ValueError(
+                "Use a full training checkpoint containing state_dict and config."
+            )
+        saved_config = OmegaConf.create(checkpoint["config"])
+        with open_dict(config):
+            config.model = OmegaConf.to_container(saved_config.model, resolve=True)
+            for section in ("instance_transforms", "batch_transforms"):
+                transforms = OmegaConf.select(
+                    saved_config, f"transforms.{section}.inference"
+                )
+                config.transforms[section].inference = (
+                    OmegaConf.to_container(transforms, resolve=True)
+                    if transforms is not None
+                    else None
+                )
+    # The full state_dict includes the frozen lip encoder.
+    if "lip_checkpoint" in config.model:
+        config.model.lip_checkpoint = None
+
     if config.inferencer.device == "auto":
         device = "cuda" if torch.cuda.is_available() else "cpu"
     else:
@@ -34,8 +58,11 @@ def main(config):
     dataloaders, batch_transforms = get_dataloaders(config, device)
 
     # build model architecture, then print to console
-    model = instantiate(config.model).to(device)
-    print(model)
+    model = instantiate(config.model)
+    model.load_state_dict(checkpoint.get("state_dict", checkpoint), strict=True)
+    del checkpoint
+    model = model.to(device)
+    print(f"Loaded {type(model).__name__} on {device}.")
 
     # get metrics
     metrics = {"inference": []}
@@ -52,6 +79,7 @@ def main(config):
         device=device,
         dataloaders=dataloaders,
         batch_transforms=batch_transforms,
+        skip_model_load=True,  # Weights were loaded strictly above.
         save_path=save_path,
         metrics=metrics,
     )
@@ -61,7 +89,7 @@ def main(config):
     for part in logs.keys():
         for key, value in logs[part].items():
             full_key = part + "_" + key
-            print(f"    {full_key:15s}: {value}")
+            print("    {:15s}: {}".format(full_key, value))
 
 
 if __name__ == "__main__":

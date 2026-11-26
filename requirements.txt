@@ -2,7 +2,8 @@ torch==2.2.0
 torchvision==0.17.0
 torchaudio==2.2.0
 datasets==3.6.0
-soundfile
+soundfile==0.14.0
+gdown==6.5.2
 numpy==1.26.4
 torch_audiomentations
 audiomentations==0.43.1
