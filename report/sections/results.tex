@@ -1,7 +1,89 @@
 \section{Results}\label{sec:results}
 
-\subsection{Main Results}\label{sec:results_main}
+\subsection{Scaling}\label{sec:results_scaling}
+
+First, we experimented with the model size, the results can be seen in Table~\ref{tab:results_scaling}. We varied the RTFS block inner dimension $D$ and RNN hidden size. The latter was always half of the former. We also experimented with the number of repeats $r$ for the RTFS block. For 256/8 we decreased the batch size from 8 to 4 due to GPU memory constraints. All runs here used the order-invariant separation loss and metrics.
+
+\begin{table}[t]
+  \centering
+  \caption{RTFS-Net scaling experiments}
+  \label{tab:results_scaling}
+  \small
+  \begin{tabular}{@{}ccccc@{}}
+    \toprule
+    $D$ & $r$ & Train loss $\downarrow$ & SI-SNRi $\uparrow$ & Steps/s $\uparrow$ \\
+    \midrule
+    64 & 4 & -7.844 & 8.037 & \textbf{2.622} \\
+    128 & 4 & -8.705 & 8.816 & 1.835 \\
+    128 & 6 & -8.966 & 9.115 & 1.222 \\
+    256 & 4 & \textbf{-9.017} & \textbf{9.414} & 0.9142 \\
+    256 & 8 & -7.831 & 8.314 & 0.6755 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+We find that the model performance scales with the model size and that the best configuration is 256/4. Since 256/8 run had a smaller batch size, it did not converge as well as other runs, which can be seen in its higher train loss. We also find that the increasing the number of repeats increases the model quality, but it also makes the model noticeably slower, so we chose 256/4 version as the best quality/performance trade-off and later it is denoted as ``baseline''.
 
 \subsection{Ablation Study}\label{sec:results_ablation}
 
-\subsection{Contribution of the Visual Modality}\label{sec:results_video}
+Next, we conducted ablation studies. Part of them was order-invariant and the other one was not. The results can be seen in Tables \ref{tab:results_ablation_invariant} and \ref{tab:results_ablation} respectively. In the latter table the baseline model has the Balanced CAF enabled. We also note that the change from order-invariant setting did not change the model performance much.
+
+\begin{table}[t]
+  \centering
+  \caption{Order-invariant ablations}
+  \label{tab:results_ablation_invariant}
+  \small
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Variant & SI-SNRi $\uparrow$ & $\Delta$ vs. baseline (\%) \\
+    \midrule
+    Baseline & 9.414 & 0\% \\
+    Tempo augmentation & 9.273 & -1.50\% \\
+    Balanced CAF & \textbf{9.552} & \textbf{+1.47\%} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{Ablations}
+  \label{tab:results_ablation}
+  \small
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Variant & SI-SNRi $\uparrow$ & $\Delta$ vs. baseline (\%) \\
+    \midrule
+    Baseline & 9.453 & 0\% \\
+    Contrastive & 9.297 & -1.65\% \\
+    Magnitude & \textbf{9.951} & \textbf{+5.27\%} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The main findings are: magnitude inclusion and balanced CAF noticeably increase the quality, while tempo augmentations and contrastive loss do not. The tempo augmentations performance can be explained by the fact that we did not implement the speeding up, or the difficulty of the resulting task. Contrastive loss can make the task harder, which makes it take a longer time to converge.
+
+\subsubsection{Contribution of the Visual Modality}\label{sec:results_video}
+
+\subsection{Final Runs}\label{sec:results_final}
+
+Finally, we select the best run (baseline balanced CAF and Magnitude enabled) and train it for $1.5\times$ more steps. We also train a model with contrastive loss enabled to check whether its subpar performance was due to requiring a larger number of steps to train. We also compute extended metrics on the best 20,000 steps model. The results can be seen in Table~\ref{tab:results_final}.
+
+\begin{table}[t]
+  \centering
+  \caption{Final runs}
+  \label{tab:results_final}
+  \small
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Model & Steps & SI-SNRi $\uparrow$ & SDRi $\uparrow$ & PESQ $\uparrow$ & STOI $\uparrow$ \\
+    \midrule
+    Best & 20k & 9.951 & 10.507 & 1.987 & 0.879 \\
+    Best & 30k & 10.749 & 11.263 & \textbf{2.1} & 0.893 \\
+    Best \& contrastive & 30k & \textbf{10.851} & \textbf{11.355} &
+    2.096 & \textbf{0.895} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+We see that the best version across all metrics except PESQ is the version with the contrastive loss enabled. This can mean that either contrastive loss works better with magnitude inclusion, or that it just needs more steps to converge.

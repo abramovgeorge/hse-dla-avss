@@ -110,5 +110,10 @@ v'_t = v_t + w_t \Delta v_t, \qquad
 a_{\mathrm{out}} = \operatorname{CAF}_{\theta}(a,v').
 \]
 
-\subsection{RTFS Blocks and Decoder}
+\subsection{Audio Encoder, RTFS Blocks, and Decoder}
 \label{sec:method_rtfs}
+Similar to~\cite{pegg2024rtfsnet}, we use complex Short-Time Fourier Transform (STFT) to transform a raw waveform into a spectrogram. Then we encode it using a convolution, which projects the real and imaginary components to the hidden model states. Inspired by Swift-Net~\cite{sang2025fastlightweightmodelcausal}, we add the magnitude of the complex STFT as an extra input channel. We find that it speeds up convergence and improves overall model quality.
+
+Next, we process the audio features in the same way as in the original RTFS-Net~\cite{pegg2024rtfsnet}. We apply a shared RTFS block once before fusion and several times after. Each block downsamples input hidden states tensor before sequentially processing it along the frequency and time axes. Then it restores the original shape using TF-AR. Our RTFS blocks differ from the original design in their choice of recurrent unit. We use bidirectional LSTMs in place of SRUs due to them being available in PyTorch library.
+
+Finally, we use the $S^3$ module~\cite{pegg2024rtfsnet} to construct a complex mask from the final hidden states and apply it to the encoded mixture features. After that, a transposed convolution is used to predict the final spectrogram, which is transformed into target waveforms using an inverse STFT.
