@@ -110,34 +110,34 @@ Next, we process the audio features in the same way as in the original RTFS-Net~
 
 Finally, we use the $S^3$ module~\cite{pegg2024rtfsnet} to construct a complex mask from the final hidden states and apply it to the encoded mixture features. After that, a transposed convolution is used to predict the final spectrogram, which is transformed into target waveforms using an inverse STFT.
 
-\subsection{Contrastive loss}
-An additional contrastive loss term is used to align the separated audio signals with the visual features of the corresponding speakers. Let \(a_i\) denote the embedding of
-the \(i\)-th separated audio signal and \(v_j\) the video embedding
-of the \(j\)-th speaker in the same mixture. The logit for each
-audio-video pair is defined as
+\subsection{Audio-Visual Contrastive Loss}\label{sec:method_contrastive}
+
+An additional contrastive loss term is used to align the separated audio
+signals with the visual features of the corresponding speakers. Let \(a_i\)
+denote the embedding of the \(i\)-th separated audio signal and \(v_j\) the
+video embedding of the \(j\)-th speaker in the same mixture. The logit for
+each audio-video pair is
 \[
 S_{ij} = \frac{\cos(a_i,v_j)}{\tau},
-\qquad \tau = 0.1.
 \]
+where \(\tau\) is the temperature.
 
-For each two-speaker mixture, the diagonal entries \(S_{ii}\)
-correspond to positive pairs, and the off-diagonal entries
-correspond to negative pairs. The contrastive loss combines audio-to-video and video-to-audio matching:
+For each two-speaker mixture, the diagonal entries \(S_{ii}\) correspond
+to positive pairs, and the off-diagonal entries correspond to negative
+pairs. The contrastive loss combines audio-to-video and video-to-audio
+matching:
 \[
-\mathcal{L}_{\mathrm{AV}}
-=
--\frac{1}{4}\sum_{i=1}^{2}
-\left[
-\log\frac{\exp(S_{ii})}{\sum_{j=1}^{2}\exp(S_{ij})}
-+
-\log\frac{\exp(S_{ii})}{\sum_{j=1}^{2}\exp(S_{ji})}
-\right].
+\begin{aligned}
+\mathcal{L}_{\mathrm{AV}} = -\frac{1}{4}\sum_{i=1}^{2}\Biggl[
+  &\log\frac{\exp(S_{ii})}{\sum_{j=1}^{2}\exp(S_{ij})} \\
+  &{}+ \log\frac{\exp(S_{ii})}{\sum_{j=1}^{2}\exp(S_{ji})}\Biggr].
+\end{aligned}
 \]
 
-The first term is the log-probability of selecting the matching
-video for each audio signal, the second is the log-probability
-of selecting the matching audio signal for each video. In both cases,
-the selection is made between two candidates from the same mixture. The loss is averaged over the mixtures in
-the batch. The contrastive term is disabled by default. When
-enabled, it is added to the main training objective with a weight
-of \(0.1\).
+The first term is the log-probability of selecting the matching video for
+each audio signal, and the second is the log-probability of selecting the
+matching audio signal for each video. In both cases, the selection is made
+between two candidates from the same mixture. The loss is averaged over the
+mixtures in the batch. We use the separation loss alone by default. In
+contrastive runs, we add the contrastive term with the weight specified
+in Section~\ref{sec:setup_training}.

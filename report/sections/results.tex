@@ -2,7 +2,7 @@
 
 \subsection{Scaling}\label{sec:results_scaling}
 
-First, we experimented with the model size, the results can be seen in Table~\ref{tab:results_scaling}. We varied the RTFS block inner dimension $D$ and RNN hidden size. The latter was always half of the former. We also experimented with the number of repeats $r$ for the RTFS block. For 256/8 we decreased the batch size from 8 to 4 due to GPU memory constraints. All runs here used the order-invariant separation loss and metrics.
+First, we investigated the optimal model size, the results can be seen in Table~\ref{tab:results_scaling}. We varied the RTFS block inner dimension $D$ and RNN hidden size. The latter was always half of the former. We also experimented with the number of repeats $r$ for the RTFS block. For 256/8 we decreased the batch size from 8 to 4 due to GPU memory constraints. All runs here used the order-invariant separation loss and metrics.
 
 \begin{table}[t]
   \centering
@@ -61,8 +61,6 @@ Next, we conducted ablation studies. Part of them was order-invariant and the ot
 \end{table}
 
 The main findings are: magnitude inclusion and balanced CAF noticeably increase the quality, while tempo augmentations and contrastive loss do not. The tempo augmentations performance can be explained by the fact that we did not implement the speeding up, or the difficulty of the resulting task. Contrastive loss can make the task harder, which makes it take a longer time to converge.
-
-\subsubsection{Contribution of the Visual Modality}\label{sec:results_video}
 
 \subsection{Final Runs}\label{sec:results_final}
 
