@@ -4,8 +4,7 @@
   <a href="#about">About</a> •
   <a href="#installation">Installation</a> •
   <a href="#how-to-use">How To Use</a> •
-  <a href="#credits">Credits</a> •
-  <a href="#license">License</a>
+  <a href="#demo">Demo</a>
 </p>
 
 ## About
@@ -14,64 +13,87 @@ This project separates the speech of two speakers. RTFS-Net uses video of a spea
 
 ## Installation
 
-Follow these steps to install the project:
+### 1. Get the repository and create a virtual environment
+Clone the repository
 
-0. (Optional) Create and activate new environment using [`conda`](https://conda.io/projects/conda/en/latest/user-guide/getting-started.html) or `venv` ([`+pyenv`](https://github.com/pyenv/pyenv)).
+```text
+git clone https://github.com/abramovgeorge/hse-dla-avss.git
+cd hse-dla-avss
+```
+Create a virtual environment
+```text
+pip install uv
+uv venv --python 3.12
+```
+Activate the virtual environment
 
-   a. `conda` version:
+```bash
+source .venv/bin/activate
+```
+### 2. Install requirements
+```text
+uv pip install numpy==1.26.4 Cython==3.0.12 setuptools==75.8.0 wheel
+uv pip install --no-build-isolation-package pesq -r requirements.txt
+python -c "import torch, torchaudio; print('PyTorch:', torch.__version__); print('CUDA available:', torch.cuda.is_available())"
+```
+### 3. Download the pretrained weights
 
-   ```bash
-   # create env
-   conda create -n project_env python=PYTHON_VERSION
-
-   # activate env
-   conda activate project_env
-   ```
-
-   b. `venv` (`+pyenv`) version:
-
-   ```bash
-   # create env
-   ~/.pyenv/versions/PYTHON_VERSION/bin/python3 -m venv project_env
-
-   # alternatively, using default python version
-   python3 -m venv project_env
-
-   # activate env
-   source project_env/bin/activate
-   ```
-
-1. Install all required packages
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-2. Install `pre-commit`:
-   ```bash
-   pre-commit install
-   ```
-
+```text
+python download_weights.py --url "https://drive.google.com/file/d/11zpLXfthzIicY5GiGVH35q-RdmNRfUs-/view?usp=sharing"
+```
 ## How To Use
+### 1. Run inference with your dataset
 
-To train a model, run the following command:
+Set `DATA_DIR` to the directory containing `audio/` and `mouths/`. Each mixture filename must contain the two speaker IDs in order, separated by an underscore.
 
-```bash
-python3 train.py -cn=CONFIG_NAME HYDRA_CONFIG_ARGUMENTS
+```text
+NameOfTheDirectoryWithUtterances/
+├── audio/
+│   ├── mix/
+│   │   ├── FirstSpeakerID1_SecondSpeakerID1.wav
+│   │   ├── FirstSpeakerID2_SecondSpeakerID2.wav
+│   │   └── ...
+│   ├── s1/  # Optional reference audio for the first speaker
+│   │   ├── FirstSpeakerID1_SecondSpeakerID1.wav
+│   │   ├── FirstSpeakerID2_SecondSpeakerID2.wav
+│   │   └── ...
+│   └── s2/  # Optional reference audio for the second speaker
+│       ├── FirstSpeakerID1_SecondSpeakerID1.wav
+│       ├── FirstSpeakerID2_SecondSpeakerID2.wav
+│       └── ...
+└── mouths/  # One mouth-crop video per speaker ID
+    ├── FirstSpeakerID1.npz
+    ├── SecondSpeakerID1.npz
+    ├── FirstSpeakerID2.npz
+    ├── SecondSpeakerID2.npz
+    └── ...
 ```
 
-Where `CONFIG_NAME` is a config from `src/configs` and `HYDRA_CONFIG_ARGUMENTS` are optional arguments.
-
-To run inference (evaluate the model or save predictions):
+Audio files can use `.wav`, `.flac`, or `.mp3`. For each mixture, provide both corresponding `.npz` files. Reference directories `s1/` and `s2/` are optional for inference. To evaluate the predictions, provide both reference tracks with the same filename, including the extension, as the mixture.
 
 ```bash
-python3 inference.py HYDRA_CONFIG_ARGUMENTS
+export MPLBACKEND=Agg
+DATA_DIR="PATH_TO_DATASET" # for example "$PWD/dataset"
+OUTPUT_DIR="PATH_TO_PREDICTIONS" # for example "$PWD/predictions"
+
+python inference.py datasets=custom_dir \
+  "datasets.custom.dataset_root=\"$DATA_DIR\"" \
+  "inferencer.save_path=\"$OUTPUT_DIR\"" \
+  dataloader.batch_size=1 'metrics.inference=[]'
 ```
+### 2. Evaluate the predictions
+Place clean reference tracks in `s1/` and `s2/` alongside `mix/`. Use the original mixture filename for both tracks. Pass the directory containing `mix/`, `s1/`, and `s2/` to `--gt_dir`.
 
-## Credits
+```text
+python calc_metrics.py --gt_dir "$DATA_DIR/audio" --pred_dir "$OUTPUT_DIR/custom"
+```
+### 3. Training
+By default, `train.py` looks for the training and validation data under `data/dla_dataset/`.
 
-This repository is based on a [PyTorch Project Template](https://github.com/Blinorot/pytorch_project_template).
+Run the commands from the repository root after setting up the virtual environment and training dataset.
 
-## License
-
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](/LICENSE)
+```text
+python train.py writer.run_name=rtfs_baseline
+```
+## Demo
+Open `demo.ipynb` in a **fresh Google Colab runtime** for an example of how to run the inference and evaluation scripts.
