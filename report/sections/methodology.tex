@@ -62,19 +62,12 @@ the next section.
 Balanced CAF extends the baseline fusion block described in
 Section~\ref{sec:method_caf} by refining the target speaker's visual
 features using the audio mixture and the output of the first CAF pass.
-As shown in Fig.~\ref{fig:balanced_caf}, the CAF block is applied twice
+The CAF block is applied twice
 with shared parameters $\theta$, and a correction is added to
 the visual features between the two passes. Following the idea
 introduced in CAMB-Net~\cite{cambnet}, we determine the correction
 weight by comparing the audio and visual features with the initial
 fused representation
-
-\begin{figure*}[!t]
-  \centering
-  \includegraphics[width=0.95\textwidth]{figures/Balanced_CAF.png}
-  \caption{Balanced CAF architecture.}
-  \label{fig:balanced_caf}
-\end{figure*}
 
 The module takes the audio mixture features
 \(a \in \mathbb{R}^{C_a \times T_a \times F}\) and the target speaker's
@@ -98,8 +91,7 @@ associated with the audio features as the correction weight:
 w_t = \frac{\exp(s_{a,t})}{\exp(s_{a,t}) + \exp(s_{v,t})}.
 \]
 
-The \textit{Visual Correction} block in Fig.~\ref{fig:balanced_caf}
-computes the correction \(\Delta v \in \mathbb{R}^{C_v \times T_v}\)
+The \textit{Visual Correction} block computes the correction \(\Delta v \in \mathbb{R}^{C_v \times T_v}\)
 using a convolutional network that takes the channel-wise
 concatenation of \(\tilde a\), \(\tilde v\), and \(\tilde z\) as input.
 At each frame \(t\), the scalar weight \(w_t\) scales the correction
@@ -117,3 +109,35 @@ Similar to~\cite{pegg2024rtfsnet}, we use complex Short-Time Fourier Transform (
 Next, we process the audio features in the same way as in the original RTFS-Net~\cite{pegg2024rtfsnet}. We apply a shared RTFS block once before fusion and several times after. Each block downsamples input hidden states tensor before sequentially processing it along the frequency and time axes. Then it restores the original shape using TF-AR. Our RTFS blocks differ from the original design in their choice of recurrent unit. We use bidirectional LSTMs in place of SRUs due to them being available in PyTorch library.
 
 Finally, we use the $S^3$ module~\cite{pegg2024rtfsnet} to construct a complex mask from the final hidden states and apply it to the encoded mixture features. After that, a transposed convolution is used to predict the final spectrogram, which is transformed into target waveforms using an inverse STFT.
+
+\subsection{Contrastive loss}
+An additional contrastive loss term is used to align the separated audio signals with the visual features of the corresponding speakers. Let \(a_i\) denote the embedding of
+the \(i\)-th separated audio signal and \(v_j\) the video embedding
+of the \(j\)-th speaker in the same mixture. The logit for each
+audio-video pair is defined as
+\[
+S_{ij} = \frac{\cos(a_i,v_j)}{\tau},
+\qquad \tau = 0.1.
+\]
+
+For each two-speaker mixture, the diagonal entries \(S_{ii}\)
+correspond to positive pairs, and the off-diagonal entries
+correspond to negative pairs. The contrastive loss combines audio-to-video and video-to-audio matching:
+\[
+\mathcal{L}_{\mathrm{AV}}
+=
+-\frac{1}{4}\sum_{i=1}^{2}
+\left[
+\log\frac{\exp(S_{ii})}{\sum_{j=1}^{2}\exp(S_{ij})}
++
+\log\frac{\exp(S_{ii})}{\sum_{j=1}^{2}\exp(S_{ji})}
+\right].
+\]
+
+The first term is the log-probability of selecting the matching
+video for each audio signal, the second is the log-probability
+of selecting the matching audio signal for each video. In both cases,
+the selection is made between two candidates from the same mixture. The loss is averaged over the mixtures in
+the batch. The contrastive term is disabled by default. When
+enabled, it is added to the main training objective with a weight
+of \(0.1\).
